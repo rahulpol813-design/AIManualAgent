@@ -1,0 +1,124 @@
+@AIManual.Api_HostAddress = http://localhost:5022
+
+### 1. Health Check
+GET {{AIManual.Api_HostAddress}}/health
+Accept: application/json
+
+### 2. Semantic Search + MMR Anti-Overlap (English)
+POST {{AIManual.Api_HostAddress}}/api/v1/manuals/query
+Content-Type: application/json
+
+{
+  "question": "How do I recalibrate the pressure sensor after a power outage?",
+  "topN": 4
+}
+
+### 3. Multilingual End-to-End Query (Spanish -> English RAG -> Spanish)
+POST {{AIManual.Api_HostAddress}}/api/v1/manuals/query
+Content-Type: application/json
+
+{
+  "question": "Mi pantalla muestra E04 y una luz roja fija, ¿qué debo hacer?",
+  "topN": 3
+}
+
+### 4. Hallucination Guardrail Check (Out-of-Scope)
+POST {{AIManual.Api_HostAddress}}/api/v1/manuals/query
+Content-Type: application/json
+
+{
+  "question": "How do I brew espresso beans using the SmartPump X200?",
+  "topN": 4
+}
+
+### 5. Multilingual End-to-End Query (Hindi - Calibration)
+POST {{AIManual.Api_HostAddress}}/api/v1/manuals/query
+Content-Type: application/json
+
+{
+  "question": "बिजली जाने के बाद मैं प्रेशर सेंसर को फिर से कैलिब्रेट कैसे करूँ?",
+  "topN": 4
+}
+
+### 6. Multilingual End-to-End Query (Hindi - Error E04 Troubleshooting)
+POST {{AIManual.Api_HostAddress}}/api/v1/manuals/query
+Content-Type: application/json
+
+{
+  "question": "मेरी स्क्रीन पर E04 और लगातार लाल बत्ती दिखाई दे रही है, मुझे क्या करना चाहिए?",
+  "topN": 3
+}
+
+### 6. Multilingual End-to-End Query (Hindi - Error E04 Troubleshooting)
+POST {{AIManual.Api_HostAddress}}/api/v1/manuals/query
+Content-Type: application/json
+
+{
+  "question": "मेरी स्क्रीन पर E04 और लगातार लाल बत्ती दिखाई दे रही है, मुझे क्या करना चाहिए?",
+  "topN": 3
+}
+
+### 6. Multilingual End-to-End Query (English - Error E04 Troubleshooting)
+POST {{AIManual.Api_HostAddress}}/api/v1/manuals/query
+Content-Type: application/json
+
+{
+  "question": "I am getting E05 code on my screen, what is it and how to resolve it?",
+  "topN": 3
+}
+
+
+### 6. Spanish Query (Direct Native Multilingual Response)
+POST {{AIManual.Api_HostAddress}}/api/v1/manuals/query
+Content-Type: application/json
+
+{
+  "question": "¿Cómo recalibro el sensor de presión después de un corte de energía?",
+  "topN": 4
+}
+
+### 7. Out-of-Scope Guardrail Test
+POST {{AIManual.Api_HostAddress}}/api/v1/manuals/query
+Content-Type: application/json
+
+{
+  "question": "How do I brew espresso coffee using the SmartPump X200?",
+  "topN": 4
+}
+
+### 7. Language Query 
+POST {{AIManual.Api_HostAddress}}/api/v1/manuals/query
+Content-Type: application/json
+
+{
+  "question": "What human languages you support",
+  "topN": 4
+}
+
+### 1. Turn 1 — Start New Chat (Mints ConversationId)
+# @name turn1
+POST {{AIManual.Api_HostAddress}}/api/v1/manuals/query
+Content-Type: application/json
+
+{
+  "question": "What does error code E05 mean and how do I fix it?",
+  "conversationId": null
+}
+
+### 2. Turn 2 — Follow-Up in Same Chat (Reuses Turn 1 ConversationId)
+POST {{AIManual.Api_HostAddress}}/api/v1/manuals/query
+Content-Type: application/json
+
+{
+  "question": "What safety step must I do before opening that cover?",
+  "conversationId": "{{turn1.response.body.$.conversationId}}"
+}
+
+### 3. Turn 3 — Brand New Chat (Mints Fresh ConversationId)
+POST {{AIManual.Api_HostAddress}}/api/v1/manuals/query
+Content-Type: application/json
+
+{
+  "question": "How do I recalibrate the pressure sensor after a power outage?",
+  "conversationId": null
+}
