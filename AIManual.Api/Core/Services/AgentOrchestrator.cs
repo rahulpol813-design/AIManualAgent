@@ -10,6 +10,7 @@ using Microsoft.Identity.Client;
 using OpenAI.Responses;
 using System.Text.RegularExpressions;
 using static AIManual.Api.Core.Models.ApiDtos;
+using static System.Net.Mime.MediaTypeNames;
 
 #pragma warning disable AAIP002
 #pragma warning disable OPENAI001
@@ -28,8 +29,6 @@ namespace AIManual.Api.Core.Services
 
             if (string.IsNullOrWhiteSpace(_options.Endpoint))
                 throw new ArgumentException("AgentOrchestrator:Endpoint is required.", nameof(Options));
-            if (string.IsNullOrWhiteSpace(_options.ApiKey))
-                throw new ArgumentException("AgentOrchestrator:ApiKey is required.", nameof(Options));
             if (string.IsNullOrWhiteSpace(_options.AgentName))
                 throw new ArgumentException("AgentOrchestrator:AgentName is required.", nameof(Options));
 
@@ -48,15 +47,15 @@ namespace AIManual.Api.Core.Services
                 conversationId = conv.Value.Id; 
             }
             
-
             string prompt = BuildPrompt(request.Question, request.ManualTitle);
             var responsesClient = _projectClient.ProjectOpenAIClient.GetProjectResponsesClientForAgent(_options.AgentName, conversationId);
             var response = await responsesClient.CreateResponseAsync(prompt, cancellationToken: cancellationToken);
             var answerText = response.Value.GetOutputText()?.Trim()??string.Empty;
+            
+            answerText = Regex.Replace(answerText, @"\s*【\d+:\d+†[^】]+】", string.Empty).Trim();
 
             return new ApiDtos.QueryResponse(
             Answer: answerText,
-            Language: "auto-agent",
             ConversationId: conversationId,
             Sources: ExtractCitations(response));
 
@@ -88,7 +87,6 @@ namespace AIManual.Api.Core.Services
                             citations.Add(new ApiDtos.SourceCitation(
                                 ChunkId: $"foundry_ref_{idx++}",
                                 Title: uriCitation.Title ?? "SmartPump X200 Manual",
-                                Score: 1.0,
                                 Excerpt: uriCitation.Uri?.ToString() ?? string.Empty));
                         }
                         else if (annotation is FileCitationMessageAnnotation fileCitation)
@@ -96,7 +94,6 @@ namespace AIManual.Api.Core.Services
                             citations.Add(new ApiDtos.SourceCitation(
                                 ChunkId: fileCitation.FileId ?? $"foundry_file_{idx++}",
                                 Title: fileCitation.Filename ?? "SmartPump X200 Manual",
-                                Score: 1.0,
                                 Excerpt: $"Cited file: {fileCitation.Filename}"));
                         }
                     }
