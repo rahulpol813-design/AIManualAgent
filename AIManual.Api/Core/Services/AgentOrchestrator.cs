@@ -1,16 +1,13 @@
 ﻿using AIManual.Api.Core.Interfaces;
 using AIManual.Api.Core.Models;
 using AIManual.Api.Core.Options;
-using Azure;
 using Azure.AI.Extensions.OpenAI;
 using Azure.AI.Projects;
 using Azure.Identity;
 using Microsoft.Extensions.Options;
-using Microsoft.Identity.Client;
 using OpenAI.Responses;
 using System.Text.RegularExpressions;
 using static AIManual.Api.Core.Models.ApiDtos;
-using static System.Net.Mime.MediaTypeNames;
 
 #pragma warning disable AAIP002
 #pragma warning disable OPENAI001
@@ -35,7 +32,7 @@ namespace AIManual.Api.Core.Services
             _projectClient = new AIProjectClient(new Uri(_options.Endpoint), new DefaultAzureCredential());
             _conversationsClient = _projectClient.ProjectOpenAIClient.GetProjectConversationsClient();
         }
-        public async Task<ApiDtos.QueryResponse> AskAsync(ApiDtos.QueryRequest request, CancellationToken cancellationToken = default)
+        public async Task<QueryResponse> AskAsync(QueryRequest request, CancellationToken cancellationToken = default)
         {
             if( string.IsNullOrWhiteSpace(request.Question))
                 throw new ArgumentException("Question cannot be empty.", nameof(request));
@@ -54,7 +51,7 @@ namespace AIManual.Api.Core.Services
             
             answerText = Regex.Replace(answerText, @"\s*【\d+:\d+†[^】]+】", string.Empty).Trim();
 
-            return new ApiDtos.QueryResponse(
+            return new QueryResponse(
             Answer: answerText,
             ConversationId: conversationId,
             Sources: ExtractCitations(response));
